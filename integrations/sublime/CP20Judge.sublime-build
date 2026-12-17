@@ -1,0 +1,4 @@
+{
+    "target": "cp_terminus_run",
+    "selector": "source.c++"
+}

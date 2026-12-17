@@ -1,0 +1,12 @@
+{
+  "handle": "",
+  "language_id": 89,
+  "standard": "gnu++17",
+  "optimize": "2",
+  "compiler": "g++",
+  "timeout": 2.0,
+  "port": 27121,
+  "chrome_timeout": 8,
+  "track_timeout": 120,
+  "poll_interval": 2.2
+}
