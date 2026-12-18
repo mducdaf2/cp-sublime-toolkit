@@ -10,24 +10,29 @@
 - GitHub: mducdaf2
 */
 
-// Link problem: 
+// Link problem: https://codeforces.com/problemset/problem/2283/A
 
 #include <bits/stdc++.h> 
 using namespace std;
 
+void solve() {
+    long long l, r; cin >> l >> r;
+    long long ans = 0;
+    if (l > 0 || r < 0) {
+        ans = abs(r - l);
+    } else if (l + r == 0) {
+        ans = 0;
+    } else {
+        ans = abs(abs(r) - abs(l)) - 1;
+    }
+    cout << ans << '\n';
+}
+
 int main(){
     ios_base::sync_with_stdio(false);
     cin.tie(NULL);
-    
+    int test_case; cin >> test_case; while (test_case--) {
+        solve();
+    }
     return 0; 
 }
-/*
-[CP] 
-mode (auto / manual) = auto
-timeout = 2
-
-[INPUT]
-
-[OUTPUT]
-
-*/

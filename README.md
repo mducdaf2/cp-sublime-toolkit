@@ -2,8 +2,8 @@
 
 # cp-sublime-toolkit
 
-**A small, no-nonsense Competitive Programming workflow for Sublime Text + Terminus on Windows.**  
-Compile/sample-judge C++ locally and hand off Codeforces submissions to a browser extension — with live verdict tracking.
+**Fast C++ local judging and silent Codeforces submission — without leaving Sublime Text.**  
+Write, sample-test, and submit from one workflow built around Sublime Text + Terminus on Windows.
 
 [![CI](https://github.com/mducdaf2/cp-sublime-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/mducdaf2/cp-sublime-toolkit/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.9%2B-3776AB?logo=python&logoColor=white)
@@ -11,191 +11,39 @@ Compile/sample-judge C++ locally and hand off Codeforces submissions to a browse
 ![Code style](https://img.shields.io/badge/code%20style-ruff-D7FF64?logo=ruff&logoColor=black)
 ![License](https://img.shields.io/badge/license-MIT-2ea44f)
 
-[Features](#features) • [How it works](#how-it-works) • [Installation](#installation) • [Usage](#usage) • [Keybindings](#sublime-keybindings) • [Configuration](#configuration) • [Troubleshooting](#troubleshooting)
+[Features](#features) • [Quick Start](#quick-start) • [Usage](#usage) • [Keybindings](#sublime-keybindings) • [Configuration](#configuration) • [Architecture](#how-it-works)
+
+<br/>
+
+<img src="docs/images/local-judge.png" alt="Sublime Text + Terminus showing cp-sublime-toolkit running embedded C++ sample tests with AC results" width="100%" />
+
+<sub>Local judge inside Sublime Text: press <code>Ctrl+B</code>, run embedded samples, and stay in the same Terminus panel.</sub>
 
 </div>
 
 ---
 
-## Why this exists
-
-This toolkit keeps a fast local loop inside Sublime Text: write code, press `Ctrl+B`, get sample verdicts in Terminus, then run `submit` to hand the source to a browser extension and track the Codeforces verdict from the terminal.
-
-No heavy framework. No runtime dependencies. Just a Python stdlib CLI + a tiny Sublime package.
-
-## Terminal preview
-
-**Local judge (`Ctrl+B` / `run`)**
-
-```text
-[File] A.cpp  |  [Mode] AUTO (gnu++17 -O2, 2 tests)
-  ✓ Test #1    AC   3.12 ms
-  ✓ Test #2    AC   2.98 ms
->>> ALL TESTS PASSED! (2/2)
-```
-
-**Codeforces submit + tracking (`submit A`)**
-
-```text
-[File] A.cpp  |  [Handle] your_handle
-[Link] https://codeforces.com/contest/4/problem/A (Problem A)
-Sending submission to Chrome...
-Waiting for Codeforces to register submission for [your_handle]...
->>> ACCEPTED! (5 tests | 31 ms | 2.00 MB)
-```
-
-> [!NOTE]
-> Output colors are ANSI-based for terminal readability. Set `NO_COLOR=1` to disable colors.
-
 ## Features
 
-| Area | What you get |
-|---|---|
-| **Local judge** | Parses embedded `[CP]` / `[INPUT]` / `[OUTPUT]` blocks, compiles with `g++`, runs tests, reports `AC` / `WA` / `TLE` / `RTE` with timing. |
-| **Manual fallback** | Falls back to manual mode when there is no `[CP]` block or no test cases (runs the compiled binary interactively). |
-| **Codeforces submitter** | Extracts problem URL + handle from the source header, serves a one-shot payload on `127.0.0.1:<port>/getSubmit`, then polls `user.status` for the verdict. |
-| **Sublime + Terminus** | `CP20Judge.sublime-build` calls the Sublime plugin target, which saves the file, stores its path in `%TEMP%\cp_target.txt`, opens/focuses Terminus, and runs `run`. |
-| **Zero runtime deps** | `src/cp_toolkit/` uses Python standard library only. Dev tools (`pytest`, `ruff`) are optional extras. |
+### 1. 1-key local judge inside Sublime Text (`Ctrl+B`)
 
-## How it works
+- **One shortcut, full loop:** save the current `.cpp` file, compile it with `g++`, and run it in your active **Terminus** panel.
+- **No panel clutter:** output stays in the same Terminus workflow (no separate popup windows, no extra "Build Results" panel to manage).
+- **Ready for the next command:** after judging, you land back at the terminal prompt in the file's directory, so `submit A` is one command away.
 
-```mermaid
-flowchart LR
-    subgraph Judge["Local judge loop"]
-        A["Sublime Text<br/>Ctrl+B (CP20Judge)"] --> B["cp_terminus_run.py<br/>save file + write %TEMP%\\cp_target.txt"]
-        B --> C["Terminus panel<br/>runs: run"]
-        C --> D["cp_toolkit.runner<br/>parse [CP]/tests + compile g++"]
-        D --> E["Sample verdicts<br/>AC / WA / TLE / RTE"]
-    end
+### 2. Embedded sample tests & clear failure diagnostics
 
-    subgraph Submit["Submit + track loop"]
-        F["Terminal<br/>submit A.cpp"] --> G["cp_toolkit.submitter<br/>one-shot HTTP server<br/>127.0.0.1:27121/getSubmit"]
-        G --> H["Browser extension<br/>(CPH-style listener)"]
-        H --> I["Codeforces submit page"]
-        I --> J["Codeforces API<br/>user.status polling"]
-        J --> K["Terminal verdict<br/>ACCEPTED / WRONG ANSWER / ..."]
-    end
-```
+Keep sample tests right inside your C++ source as a `/* ... */` comment — no extra `.txt` files per problem.
 
-## Prerequisites
+- **`AUTO` mode:** parses `[CP]` settings and `[INPUT]` / `[OUTPUT]` pairs, then reports `AC` / `WA` / `TLE` / `RTE` with millisecond timing.
+- **Readable diffs on failure:** prints `[Input]`, `[Expected]`, `[Actual]`, and `Stderr` / `Exit code` / `Timeout` details when something goes wrong.
+- **Whitespace-normalized comparison:** output comparison ignores whitespace layout differences.
+- **`MANUAL` mode fallback:** if there is no `[CP]` / `[INPUT]` block (or auto mode has no tests), the compiled program runs interactively.
 
-- **Python 3.9+** (CLI/package)
-- **g++** available in `PATH` (MinGW-w64 / MSYS2 UCRT64 etc.)
-- **Sublime Text** (Windows workflow)
-- **[Terminus](https://packagecontrol.io/packages/Terminus)** (Sublime package, required for the integrated run panel)
-- A browser extension that polls `http://127.0.0.1:27121/getSubmit` and submits to Codeforces (CPH-style flow)
-
-> [!TIP]
-> The local judge (`run` / `cp-run`) works without any browser extension. The extension is only needed for `submit` / `cp-submit`.
-
-## Installation
-
-### Option 1: Windows 1-click installer (recommended)
-
-From the repository root:
-
-```bat
-scripts\install.bat
-```
-
-What the installer does (`scripts/install.ps1`):
-
-- Adds `<repo>\bin` to the **User PATH** (dedupes entries; removes a legacy `C:\cp` entry if present)
-- Creates `%USERPROFILE%\.cp-toolkit\config.json` from `templates/config.example.json` **only if it does not already exist** (never overwrites)
-- Finds your Sublime Text `Packages` directory (`%APPDATA%\Sublime Text\Packages` or `Sublime Text 3\Packages`)
-- Backs up legacy standalone files (if found) into `Packages\User\_cp_backup\`
-- Creates a **Directory Junction**: `Packages\CP-Toolkit` -> `<repo>\integrations\sublime` (checks `ReparsePoint` before removal)
-
-After install:
-
-1. Open a **new terminal** (to pick up PATH changes).
-2. In Sublime Text: **Tools -> Build System -> CP20Judge**.
-3. Install **Terminus** via Package Control if you haven't already.
-
-### Option 2: Editable Python package
-
-```bash
-python -m pip install -e .
-```
-
-This installs console commands:
-
-- `cp-run`
-- `cp-submit`
-
-You can also run without installing the package:
-
-```bash
-python -m cp_toolkit run A.cpp
-python -m cp_toolkit submit A.cpp
-```
-
-> [!NOTE]
-> `bin\run.bat` and `bin\submit.bat` set `PYTHONPATH` to `src/`, so the wrappers work even without `pip install -e .`.
-
-## Usage
-
-### Run / judge a C++ file
-
-```bash
-run A.cpp
-cp-run A.cpp
-python -m cp_toolkit run A.cpp
-```
-
-- If no file is passed, `run.bat` / `cp-run --from-cache` can read the target path from `%TEMP%\cp_target.txt` (this is how the Sublime build flow stays clean).
-- `--no-pause` disables the Windows "Press any key to close..." pause (the Sublime/Terminus flow uses this).
-
-### Submit to Codeforces (browser handoff)
-
-Add a problem link in the first 40 lines of your `.cpp` file:
-
-```cpp
-// Link problem: https://codeforces.com/contest/4/problem/A
-```
-
-Then run:
-
-```bash
-submit A.cpp
-submit A            # .cpp auto-lookup
-submit A.cpp https://codeforces.com/contest/4/problem/A
-cp-submit A.cpp
-python -m cp_toolkit submit A.cpp
-```
-
-The submitter:
-1. Reads the source file.
-2. Resolves handle (CLI/header/config; see [Configuration](#configuration)).
-3. Extracts the Codeforces URL (`contest` or `problemset` format).
-4. Starts a one-shot local server on `http://127.0.0.1:<port>/getSubmit`.
-5. Waits for the browser extension to fetch the payload.
-6. Polls Codeforces `user.status` and prints the final verdict.
-
-## Sublime keybindings
-
-Actual bindings from `integrations/sublime/Default (Windows).sublime-keymap` and the package build:
-
-| Context | Key | Action | Notes |
-|---|---|---|---|
-| C++ source (`source.c++`) | `Ctrl+B` | Run Sublime build (`CP20Judge`) | `CP20Judge.sublime-build` targets `cp_terminus_run` (saves file, writes `%TEMP%\cp_target.txt`, opens/focuses Terminus, sends `run`). |
-| Terminus panel (`terminus_view`) for C++ | `F5` | `terminus_send_string` | Sends `run ${file_name}\n` to the active Terminus view. |
-
-## CLI reference
-
-| Command | What it does |
-|---|---|
-| `run <file.cpp>` | Windows wrapper (`bin\run.bat`): resolves file, `cd`s to file dir, runs `python -u -m cp_toolkit.runner <file> --no-pause`. |
-| `run` (no arg) | Reads target from `%TEMP%\cp_target.txt` (used by Sublime/Terminus flow). |
-| `cp-run <source.cpp> [--no-pause] [--from-cache]` | Runs the judge directly. `--from-cache` reads `%TEMP%\cp_target.txt` when no file arg is passed. |
-| `submit <file.cpp> [problem_url]` | Sends source to local handoff endpoint and tracks Codeforces verdict. `.cpp` extension is auto-added when missing. |
-| `cp-submit <file.cpp> [problem_url]` | Same as `submit` via console entrypoint. |
-| `python -m cp_toolkit run ...` | Module entrypoint for runner. |
-| `python -m cp_toolkit submit ...` | Module entrypoint for submitter. |
-
-## `[CP]` template block
-
-The runner scans the first C-style block comment (`/* ... */`) that contains `[CP]` or `[INPUT]`.
+<p align="center">
+  <img src="docs/images/wa-diff.png" alt="Terminal output showing a WRONG ANSWER case with Input, Expected, and Actual blocks" width="100%" />
+</p>
+<p align="center"><sub>When a sample fails, the judge shows the input, expected output, actual output, and runtime details.</sub></p>
 
 ```cpp
 /*
@@ -211,29 +59,144 @@ extra_flags =
 8
 [OUTPUT]
 YES
-
-[INPUT]
-5
-[OUTPUT]
-NO
 */
 ```
 
-<details>
-<summary><strong>[CP] parsing rules / fallback behavior</strong></summary>
+### 3. Silent Codeforces submission & live verdict tracking
 
-- Supported `[CP]` keys: `mode`, `timeout`, `standard`, `optimize`, `compiler`, `extra_flags`.
-- `mode` accepts `auto` or `manual` (unknown values raise an error).
-- `timeout` is parsed as a float and must be `> 0`.
-- If no `[CP]`/`[INPUT]` block is found, the runner uses **manual** mode.
-- If `mode=auto` but there are no `[INPUT]/[OUTPUT]` test pairs, the runner falls back to **manual** mode.
-- Output comparison is whitespace-normalized (`"YES\n"` matches `"  YES  "`).
+Submit without manually copy-pasting source into the browser.
 
-</details>
+- **Reads metadata from your source header** (first 40 lines): `// Link problem: ...` and `- Codeforces: ...`.
+- **Simple command:** `submit A` or `submit A.cpp` (optionally pass a problem URL as the second argument).
+- **Browser handoff:** serves a one-shot payload on `http://127.0.0.1:27121/getSubmit` for a CPH-style browser extension/userscript.
+- **Live terminal tracking:** polls Codeforces `user.status` and streams status updates like `In queue...` / `Running...`, then prints the final verdict (`ACCEPTED!`, `WRONG ANSWER on test X!`, `COMPILATION ERROR!`, etc.) with time/memory and a submission link when relevant.
+
+<p align="center">
+  <img src="docs/images/submit-tracker.png" alt="Terminal output showing Codeforces submission handoff and live ACCEPTED verdict tracking" width="100%" />
+</p>
+<p align="center"><sub>Submit from the terminal and watch the Codeforces verdict arrive in the same workflow.</sub></p>
+
+```text
+[File] A.cpp  |  [Handle] your_handle
+[Link] https://codeforces.com/contest/4/problem/A (Problem A)
+Sending submission to Chrome...
+Waiting for Codeforces to register submission for [your_handle]...
+>>> ACCEPTED! (5 tests | 31 ms | 2.00 MB)
+```
+
+### 4. Per-problem overrides & zero-dependency portability
+
+- **Per-file control:** override `mode`, `timeout`, `standard`, `optimize`, `compiler`, and `extra_flags` inside the `[CP]` block.
+- **Machine-wide defaults:** set your defaults once in `%USERPROFILE%\.cp-toolkit\config.json`.
+- **Lightweight by design:** the runtime CLI uses Python standard library only (`>=3.9`).
+- **Easy Windows setup:** the installer adds `bin/` to PATH, creates config only if missing, and installs the Sublime package via a Directory Junction so `git pull` updates are picked up immediately.
+
+## Quick Start
+
+### Prerequisites
+
+- **Python 3.9+**
+- **g++** in `PATH` (MinGW-w64 / MSYS2 toolchain, etc.)
+- **Sublime Text** + **[Terminus](https://packagecontrol.io/packages/Terminus)** (for the integrated local-judge panel)
+- A browser extension/userscript that polls `http://127.0.0.1:27121/getSubmit` (CPH-style) for the `submit` command
+
+> [!TIP]
+> `run` / `cp-run` works without any browser extension. The extension is only needed for Codeforces submission handoff.
+
+### Option 1: Windows 1-click installer (recommended)
+
+From the repository root:
+
+```bat
+scripts\install.bat
+```
+
+What it does:
+
+- Adds `<repo>\bin` to **User PATH** (dedupes entries; removes a legacy `C:\cp` entry if present)
+- Creates `%USERPROFILE%\.cp-toolkit\config.json` from `templates/config.example.json` **only if missing** (never overwrites)
+- Installs the Sublime package as a Directory Junction: `Packages\CP-Toolkit` -> `<repo>\integrations\sublime`
+- Backs up old standalone Sublime files into `Packages\User\_cp_backup\` (if found)
+
+Then:
+
+1. Open a **new terminal** (to pick up PATH changes).
+2. In Sublime Text, set **Tools -> Build System -> CP20Judge**.
+
+### Option 2: Editable Python install
+
+```bash
+python -m pip install -e .
+```
+
+This installs console commands: `cp-run` and `cp-submit`.
+
+You can also run without installing:
+
+```bash
+python -m cp_toolkit run A.cpp
+python -m cp_toolkit submit A.cpp
+```
+
+> [!NOTE]
+> `bin\run.bat` and `bin\submit.bat` set `PYTHONPATH` to `src/`, so the wrappers work even without `pip install -e .`.
+
+## Usage
+
+### Run / judge locally
+
+```bash
+run A.cpp
+cp-run A.cpp
+python -m cp_toolkit run A.cpp
+```
+
+- `run` (no file arg) reads the current target from the Sublime/Terminus integration flow.
+- `cp-run --from-cache` reads the cached target when no file argument is passed.
+- `--no-pause` disables the Windows "Press any key to close..." pause.
+
+### Submit to Codeforces
+
+Add a problem link near the top of your `.cpp` file:
+
+```cpp
+// Link problem: https://codeforces.com/contest/4/problem/A
+```
+
+Then run:
+
+```bash
+submit A
+submit A.cpp
+submit A.cpp https://codeforces.com/contest/4/problem/A
+cp-submit A.cpp
+python -m cp_toolkit submit A.cpp
+```
+
+### CLI reference
+
+| Command | What it does |
+|---|---|
+| `run <file.cpp>` | Windows wrapper (`bin\run.bat`): resolves the file, `cd`s to its folder, runs `python -u -m cp_toolkit.runner <file> --no-pause`. |
+| `run` (no arg) | Reads the cached target path used by the Sublime/Terminus flow. |
+| `cp-run <source.cpp> [--no-pause] [--from-cache]` | Runs the local judge. `--from-cache` reads the cached target when no file arg is passed. `-h` / `--help` prints usage. |
+| `submit <file.cpp> [problem_url]` | Submits via local browser handoff and tracks the verdict. `.cpp` is auto-appended if missing. Optional 2nd arg overrides the problem URL. |
+| `cp-submit <file.cpp> [problem_url]` | Same as `submit` via console entrypoint. |
+| `python -m cp_toolkit run ...` | Module entrypoint for the runner. |
+| `python -m cp_toolkit submit ...` | Module entrypoint for the submitter. |
+
+## Sublime Keybindings
+
+Actual bindings from `integrations/sublime/`:
+
+| Context | Key | Action | What happens |
+|---|---|---|---|
+| C++ source (`source.c++`) | `Ctrl+B` | Build (`CP20Judge`) | Uses `CP20Judge.sublime-build` (`target: cp_terminus_run`) to save the file, open/focus Terminus, and run `run`. |
+| Terminus panel (`terminus_view`, C++ scope) | `F5` | `terminus_send_string` | Sends `run ${file_name}\n` to the active Terminus view. |
 
 ## Configuration
 
-User config file (created by installer if missing):
+Config file (created by installer only if missing):
 
 ```text
 %USERPROFILE%\.cp-toolkit\config.json
@@ -243,20 +206,57 @@ Default values (from `templates/config.example.json` / `src/cp_toolkit/config.py
 
 | Key | Default | Used by | Description |
 |---|---:|---|---|
-| `handle` | `""` | submitter | Codeforces handle fallback (used when header/CLI handle is missing). |
-| `language_id` | `89` | submitter | Codeforces language ID (e.g. `89` = GNU G++20 13.2). |
+| `handle` | `""` | submitter | Codeforces handle fallback (used when header/CLI handle is not provided). |
+| `language_id` | `89` | submitter | Codeforces language ID sent in the submit payload (default: GNU G++20 13.2). |
 | `standard` | `"gnu++17"` | runner | C++ standard passed as `-std=<value>`. |
 | `optimize` | `"2"` | runner | Optimization level passed as `-O<value>`. |
 | `compiler` | `"g++"` | runner | Compiler executable name/path. |
-| `timeout` | `2.0` | runner | Per-test timeout (seconds). |
+| `timeout` | `2.0` | runner | Per-test timeout in seconds. |
 | `port` | `27121` | submitter | Local handoff server port (`/getSubmit`). |
-| `chrome_timeout` | `8` | submitter | Seconds to wait for browser extension pickup. |
-| `track_timeout` | `120` | submitter | Max seconds to poll Codeforces verdict. |
-| `poll_interval` | `2.2` | submitter | Poll interval for Codeforces API (minimum enforced: `2.0s`). |
+| `chrome_timeout` | `8` | submitter | Seconds to wait for the browser extension to pick up the payload. |
+| `track_timeout` | `120` | submitter | Max seconds to poll Codeforces for the final verdict. |
+| `poll_interval` | `2.2` | submitter | Poll interval for `user.status` (minimum enforced: `2.0s`). |
 
-**Handle resolution order (submit):** CLI arg (reserved) -> `- Codeforces: <handle>` in `.cpp` header (first 40 lines) -> `handle` in config. If unresolved, submit exits with a clear error.
+**Handle resolution (submit):** header `- Codeforces: <handle>` -> `handle` in config. If no handle can be resolved, submit exits with a clear error.
 
-## Project structure
+<details>
+<summary><strong>[CP] block rules & fallback behavior</strong></summary>
+
+- The runner scans the first C-style block comment (`/* ... */`) that contains `[CP]` or `[INPUT]`.
+- Supported `[CP]` keys: `mode`, `timeout`, `standard`, `optimize`, `compiler`, `extra_flags`.
+- `mode` accepts `auto` or `manual` (unknown mode raises an error).
+- `timeout` is parsed as a float and must be `> 0`.
+- If no `[CP]` / `[INPUT]` block is found, the runner uses **manual** mode.
+- If `mode=auto` but no `[INPUT]` / `[OUTPUT]` test pairs are present, the runner falls back to **manual** mode.
+- Output comparison is whitespace-normalized.
+
+</details>
+
+## How It Works
+
+### Local judge flow
+
+```mermaid
+flowchart TB
+    A["Sublime Text\nCtrl+B (CP20Judge)"] --> B["cp_terminus_run.py\nsave file + cache target path"]
+    B --> C["Terminus panel\nruns: run"]
+    C --> D["cp_toolkit.runner\nparse [CP]/tests + compile with g++"]
+    D --> E["Verdicts in terminal\nAC / WA / TLE / RTE"]
+```
+
+### Submit + track flow
+
+```mermaid
+flowchart TB
+    A["Terminal\nsubmit A.cpp"] --> B["cp_toolkit.submitter\nread header + resolve handle/URL"]
+    B --> C["Local one-shot endpoint\nhttp://127.0.0.1:27121/getSubmit"]
+    C --> D["Browser extension / userscript\n(CPH-style listener)"]
+    D --> E["Codeforces submit page"]
+    E --> F["Codeforces API\nuser.status polling"]
+    F --> G["Terminal verdict\nACCEPTED / WRONG ANSWER / ..."]
+```
+
+## Repository Layout
 
 ```text
 cp-sublime-toolkit/
@@ -307,46 +307,12 @@ cp-sublime-toolkit/
 
 ## Troubleshooting
 
-<details>
-<summary><strong>Chrome extension does not pick up the submission</strong></summary>
-
-- Make sure your CPH-style extension is installed and listening for `http://127.0.0.1:27121/getSubmit`.
-- If you're using a Manifest V3 extension, open `chrome://extensions` and reload the extension/service worker, then retry `submit`.
-- Check that port `27121` is not already used by another tool (e.g. VS Code CPH). Change `port` in `%USERPROFILE%\.cp-toolkit\config.json` if needed.
-
-</details>
-
-<details>
-<summary><strong>Codeforces code box is empty after submit opens</strong></summary>
-
-- On the Codeforces submit page, untick **"Toggle editor"** once (this is a common Codeforces/extension editor quirk), then retry.
-
-</details>
-
-<details>
-<summary><strong><code>g++</code> not found / compile fails immediately</strong></summary>
-
-- Install MinGW-w64 (or MSYS2 toolchain) and add the `bin` folder containing `g++.exe` to Windows `PATH`.
-- Open a new terminal and verify with `g++ --version`.
-
-</details>
-
-<details>
-<summary><strong><code>run</code> / <code>submit</code> is not recognized</strong></summary>
-
-- Re-run `scripts\install.bat` and open a new terminal.
-- Or use the package/module form: `python -m cp_toolkit run A.cpp`.
-
-</details>
-
-<details>
-<summary><strong>Sublime <code>Ctrl+B</code> does nothing useful</strong></summary>
-
-- Confirm build system is set to **Tools -> Build System -> CP20Judge**.
-- Confirm **Terminus** is installed.
-- The plugin sends the `run` command; ensure `<repo>\bin` is on PATH (installer handles this).
-
-</details>
+- **`submit` times out waiting for Chrome:** make sure your browser extension is running and listening on `http://127.0.0.1:27121/getSubmit`. For MV3 extensions, reload the extension/service worker in `chrome://extensions`.
+- **Port `27121` is already in use:** another tool (e.g. VS Code CPH) may be using it. Change `port` in `%USERPROFILE%\.cp-toolkit\config.json`.
+- **Codeforces code box is empty after submit opens:** on the Codeforces submit page, untick **"Toggle editor"** once, then retry.
+- **`g++` not found:** install MinGW-w64/MSYS2 and add the folder containing `g++.exe` to Windows `PATH`.
+- **`run` / `submit` is not recognized:** rerun `scripts\install.bat` and open a new terminal (or use `python -m cp_toolkit ...`).
+- **Noisy/colored output issues:** set `NO_COLOR=1` to disable ANSI colors.
 
 ## Development
 
@@ -356,7 +322,7 @@ ruff check src tests
 pytest -v
 ```
 
-CI runs on Ubuntu + Windows (Python 3.9 and 3.12): see [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+CI runs on Ubuntu + Windows (Python 3.9 and 3.12): [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ## License
 
