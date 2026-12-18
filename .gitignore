@@ -29,3 +29,6 @@ Thumbs.db
 
 # Local user/tool state
 .cp-toolkit/
+
+# Local legacy reference (not part of repo)
+_legacy_sources/

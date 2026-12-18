@@ -154,7 +154,7 @@ def mode_auto(binary_path, tests, config):
         if success:
             passed += 1
 
-        icon = "✓" if success else "✗"
+        icon = "?" if success else "?""✗"
         st_color = C.GREEN if success else C.RED
         st_str = f"{status:<4}"
         ms_str = "{0:.2f} ms".format(res["time"] * 1000)

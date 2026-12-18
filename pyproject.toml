@@ -28,6 +28,12 @@ classifiers = [
 ]
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/mducdaf2/cp-sublime-toolkit"
+Repository = "https://github.com/mducdaf2/cp-sublime-toolkit"
+Issues = "https://github.com/mducdaf2/cp-sublime-toolkit/issues"
+Changelog = "https://github.com/mducdaf2/cp-sublime-toolkit/blob/main/CHANGELOG.md"
+
 [project.optional-dependencies]
 dev = [
   "pytest>=7.4",
