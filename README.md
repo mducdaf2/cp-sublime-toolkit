@@ -98,7 +98,7 @@ Waiting for Codeforces to register submission for [your_handle]...
 - **Python 3.9+**
 - **g++** in `PATH` (MinGW-w64 / MSYS2 toolchain, etc.)
 - **Sublime Text** + **[Terminus](https://packagecontrol.io/packages/Terminus)** (for the integrated local-judge panel)
-- A browser extension/userscript that polls `http://127.0.0.1:27121/getSubmit` (CPH-style) for the `submit` command
+- A browser listener that polls `http://127.0.0.1:27121/getSubmit` — for example [CPH Submit](https://chromewebstore.google.com/detail/cph-submit/ekplnobooikgpdbobcciehbhcmlklgnc) — for the `submit` command
 
 > [!TIP]
 > `run` / `cp-run` works without any browser extension. The extension is only needed for Codeforces submission handoff.
@@ -322,7 +322,7 @@ ruff check src tests
 pytest -v
 ```
 
-CI runs on Ubuntu + Windows (Python 3.9 and 3.12): [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+CI runs Ubuntu + Windows on Python 3.10/3.12, plus Python 3.9 on `ubuntu-24.04` and `windows-latest`: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ## License
 
